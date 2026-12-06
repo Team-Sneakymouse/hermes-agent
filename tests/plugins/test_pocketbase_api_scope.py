@@ -10,7 +10,7 @@ from gateway.platforms.api_server import APIServerAdapter
 from gateway.platforms import api_server_runs
 from plugins.pocketbase.service import PocketBaseService
 from plugins.pocketbase.client import PocketBaseClient
-from tools import approval, approval_context
+from approval import gate as approval, context as approval_context
 
 
 def run_turn(service, operation, args, *, run_id, session_id="conversation-a", notify=None):
