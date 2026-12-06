@@ -40,7 +40,7 @@ class PocketBaseService:
 
     def _scope(self, client):
         from hermes_constants import get_hermes_home
-        from tools.approval_context import get_current_session_key
+        from approval.context import get_current_session_key
         from gateway.session_context import get_session_env
         identity = ("approval", get_current_session_key())
         if get_session_env("HERMES_SESSION_PLATFORM") == "api_server" and get_session_env("HERMES_SESSION_ID"):

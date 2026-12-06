@@ -326,7 +326,7 @@ def test_snapshot_scope_changes_block_without_prompt_or_write(backend, monkeypat
         "collection": lambda: args.update(collection="other"),
         "selection": lambda: args.update(filter=""),
         "expiry": lambda: setattr(service, "clock", lambda: 301),
-        "session": lambda: monkeypatch.setattr("tools.approval_context.get_current_session_key", lambda: "other-session"),
+        "session": lambda: monkeypatch.setattr("approval.context.get_current_session_key", lambda: "other-session"),
         "host": lambda: setattr(service.client_factory(), "host", service.client_factory().host + "/different"),
         "credentials": lambda: setattr(service.client_factory(), "password", "changed"),
     }
@@ -410,7 +410,7 @@ def test_real_discovery_registration_and_structured_error(backend, loaded_plugin
 
 def test_real_gateway_human_approval_deletes_snapshot_once(backend, loaded_plugin, monkeypatch):
     from tools.registry import registry
-    from tools import approval, approval_context
+    from approval import gate as approval, context as approval_context
     from hermes_cli import lifecycle
     manager = loaded_plugin
     monkeypatch.setattr(approval_context, "_get_approval_mode", lambda: "manual")

@@ -20,7 +20,7 @@ class HumanApproval:
                 self._pending[pattern_key] = True
 
     def confirm(self, tool_name, reason):
-        from tools.approval import request_tool_approval
+        from approval.gate import request_tool_approval
         rule_key = "pocketbase:" + uuid.uuid4().hex
         key = "plugin_rule:" + rule_key
         with self._lock:

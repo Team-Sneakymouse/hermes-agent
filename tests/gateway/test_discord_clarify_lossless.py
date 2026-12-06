@@ -59,7 +59,7 @@ async def test_oversized_choice_prompt_fails_without_sending_partial_options(que
     ["字形 😀 e\u0301 " * 12 + "(Recommended)", "字形 😀 e\u0301 " * 12 + "保持帧顺序"],
 ])
 async def test_displayed_options_resolve_to_canonical_text_once(choices):
-    from tools import clarify_gateway as cm
+    from approval import clarify_gateway as cm
 
     adapter, channel = capture_adapter()
     adapter._allowed_user_ids = {"42"}
@@ -90,7 +90,7 @@ async def test_displayed_options_resolve_to_canonical_text_once(choices):
 
 @pytest.mark.asyncio
 async def test_other_numeric_prompt_captures_typed_answer():
-    from tools import clarify_gateway as cm
+    from approval import clarify_gateway as cm
 
     adapter, channel = capture_adapter()
     adapter._allowed_user_ids = {"42"}

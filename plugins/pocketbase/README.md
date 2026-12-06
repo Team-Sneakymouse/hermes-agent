@@ -89,7 +89,7 @@ schemas can change after verification and before or during writes. This is not
 a database transaction. Enforcing unchanged schemas at write time requires
 backend conditional writes or a transactional server-side operation.
 
-This calls the real `tools.approval.request_tool_approval` gate inside the handler,
+This calls the real `approval.gate.request_tool_approval` gate inside the handler,
 not a model-supplied `confirmed` flag or a fail-open `pre_tool_call` hook. The
 plugin also requires the host's `post_approval_response` event for that exact
 random, per-attempt rule key. Consequently `yolo`, approvals-off, unattended
