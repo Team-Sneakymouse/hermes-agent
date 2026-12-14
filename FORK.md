@@ -12,7 +12,7 @@ sync, a deploy, or adding a new integration.
 | Conversation hook seam | `gateway/conversation_plugins.py` (contract), `plugins/platforms/discord/adapter_receipts.py` (Discord receipts) + call sites below | Yes — the only real conflict surface | Upstream ships equivalent admission / routing / delivery-receipt hooks |
 | Discord clarify fix | `plugins/platforms/discord/adapter.py` (PR #5) | Occasionally | Upstream fixes lossless clarify options |
 | Update restart hand-back fix | `hermes_cli/gateway.py::_prepare_profile_gateway_update_restart` (PR #13) | Occasionally | Upstream takes the same fix |
-| Dashboard `--external-supervisor` | `hermes_cli/dashboard_procs.py::_restart_killed_backends`, `subcommands/dashboard.py`, `main_dashboard.py::_route_named_profile_dashboard` (PR #16) | Occasionally | Upstream ships an external-supervisor declaration for `dashboard`/`serve` |
+| Dashboard `--external-supervisor` | `hermes_cli/dashboard_procs.py::_restart_killed_backends`, `subcommands/dashboard.py`, `main_dashboard.py::_route_named_profile_dashboard` (PR #16) | Occasionally | Upstream ships an external-supervisor declaration for `dashboard`/`serve` (v1.0.3 added a `dashboard --external-supervisor` for s6 generation retirement only; the flag is declared once, in our shared `_add_server_runtime_args`, and `hermes update` handback is still ours) |
 | Fork CI | `.github/workflows/fork-ci.yml`, `.github/scripts/fork_sync_health.py`, `tests/scripts/test_fork_sync_health.py` | Never (new paths) | n/a |
 
 Hook call sites in upstream files (the conflict checklist):
@@ -24,7 +24,7 @@ Contract tests: `tests/gateway/test_plugin_conversation_contract.py`,
 `tests/gateway/test_discord_conversation_plugin.py`,
 `tests/plugins/platforms/test_discord_delivery_receipts.py` (real discord.py against a loopback
 Discord API; it lives outside `tests/gateway/` because that conftest mocks the SDK). Docs:
-`website/docs/developer-guide/gateway-conversation-plugins.md`.
+`apps/docs/content/en/developer-guide/gateway-conversation-plugins.md` (upstream moved `website/docs` here in v1.0.3).
 
 `git diff --stat "$(git describe --tags --abbrev=0 --match 'v*' --exclude '*+*')" -- . ':!custom_plugins' ':!plugins/pocketbase'`
 (the fork against the release it last synced; needs that tag fetched) must show only the above.
