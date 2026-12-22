@@ -80,16 +80,19 @@ jobs:
           echo "Diff base: $base"
           echo "DIFF_BASE=$base" >> "$GITHUB_ENV"
 
-      # scripts/check caps each check at 900s, which the code-health ratchet can exceed on a
-      # sync PR (it judges every upstream file the sync brings in). So: every other check through
-      # scripts/check, the ratchet directly. Names come from scripts/check so new guards are kept.
-      - name: Lint guards (scripts/check minus health)
+      # The code-health ratchet and the ty gate need to know about upstream syncs (next steps), and
+      # the ratchet can exceed scripts/check's 900s per-check cap on a sync PR. So: every other
+      # check through scripts/check. Names come from scripts/check so new guards are kept.
+      - name: Lint guards (scripts/check minus ty and health)
         run: |
-          checks=$(.venv/bin/python -c "import runpy; g = runpy.run_path('scripts/check', run_name='fork_ci'); print(','.join(n for n in g['_CHECKS'] if n != 'health'))")
+          checks=$(.venv/bin/python -c "import runpy; g = runpy.run_path('scripts/check', run_name='fork_ci'); print(','.join(n for n in g['_CHECKS'] if n not in ('ty', 'health')))")
           .venv/bin/python scripts/check --only "$checks" --base "$DIFF_BASE"
 
-      # A change that brings in an upstream release makes the ratchet judge every file upstream
-      # added or moved as new code, so it is judged against the release too and only findings new
-      # against both block. Any other change gets the plain run (the script's docstring has why).
+      # A change that brings in an upstream release makes both checks judge upstream's own code as
+      # new, so it is judged against the release too and only findings new against both block. Any
+      # other change gets the plain run (the script's docstring has why).
+      - name: Type check (ty)
+        run: .venv/bin/python .github/scripts/fork_sync_health.py --check ty --base "$DIFF_BASE"
+
       - name: Code-health ratchet
         run: .venv/bin/python .github/scripts/fork_sync_health.py --base "$DIFF_BASE"

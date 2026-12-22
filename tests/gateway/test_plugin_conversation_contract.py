@@ -145,7 +145,8 @@ async def test_resolved_session_id_is_bound_before_streaming(monkeypatch):
     entry = SimpleNamespace(session_key="key", session_id="compressed-tip")
     runner = SimpleNamespace(_recover_telegram_lobby_thread_id=lambda source: None,
                              async_session_store=SimpleNamespace(get_or_create_session=AsyncMock(return_value=entry)),
-                             _cache_session_source=lambda *args: None, _is_telegram_topic_lane=lambda source: False)
+                             _cache_session_source=lambda *args: None, _is_telegram_topic_lane=lambda source: False,
+                             _goal_continuation_is_current=AsyncMock(return_value=True))
     event = SimpleNamespace(metadata={}, internal=False)
     with api.delivery_scope(source, "key"):
         await GatewayTurnMixin._hmwa_resolve_session(runner, event, source)
