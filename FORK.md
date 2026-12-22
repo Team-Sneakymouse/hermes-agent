@@ -12,7 +12,7 @@ sync, a deploy, or adding a new integration.
 | Conversation hook seam | `gateway/conversation_plugins.py` (contract), `plugins/platforms/discord/adapter_receipts.py` (Discord receipts) + call sites below | Yes — the only real conflict surface | Upstream ships equivalent admission / routing / delivery-receipt hooks |
 | Discord clarify fix | `plugins/platforms/discord/adapter.py` (PR #5) | Occasionally | Upstream fixes lossless clarify options |
 | Update restart hand-back fix | `hermes_cli/gateway.py::_prepare_profile_gateway_update_restart` (PR #13) | Occasionally | Upstream takes the same fix |
-| Dashboard `--external-supervisor` | `hermes_cli/dashboard_procs.py::_restart_killed_backends`, `subcommands/dashboard.py`, `main_dashboard.py::_route_named_profile_dashboard` (PR #16) | Occasionally | Upstream ships an external-supervisor declaration for `dashboard`/`serve` |
+| Dashboard `--external-supervisor` | `hermes_cli/dashboard_procs.py::_restart_killed_backends`, `subcommands/dashboard.py`, `main_dashboard.py::_route_named_profile_dashboard` (PR #16) | Occasionally | Upstream ships an external-supervisor declaration for `dashboard`/`serve` (v1.0.3 added a `dashboard --external-supervisor` for s6 generation retirement only; the flag is declared once, in our shared `_add_server_runtime_args`, and `hermes update` handback is still ours) |
 | Fork CI | `.github/workflows/fork-ci.yml`, `.github/scripts/fork_sync_health.py`, `tests/scripts/test_fork_sync_health.py` | Never (new paths) | n/a |
 
 Hook call sites in upstream files (the conflict checklist):
@@ -24,7 +24,7 @@ Contract tests: `tests/gateway/test_plugin_conversation_contract.py`,
 `tests/gateway/test_discord_conversation_plugin.py`,
 `tests/plugins/platforms/test_discord_delivery_receipts.py` (real discord.py against a loopback
 Discord API; it lives outside `tests/gateway/` because that conftest mocks the SDK). Docs:
-`website/docs/developer-guide/gateway-conversation-plugins.md`.
+`apps/docs/content/en/developer-guide/gateway-conversation-plugins.md` (upstream moved `website/docs` here in v1.0.3).
 
 `git diff --stat "$(git describe --tags --abbrev=0 --match 'v*' --exclude '*+*')" -- . ':!custom_plugins' ':!plugins/pocketbase'`
 (the fork against the release it last synced; needs that tag fetched) must show only the above.
@@ -79,16 +79,21 @@ HERMES_PYTHON=.venv/bin/python scripts/run_tests.sh \
   tests/hermes_cli/test_gateway_external_supervisor.py tests/hermes_cli/test_dashboard_external_supervisor.py \
   tests/scripts/test_fork_sync_health.py
 for d in custom_plugins/*/; do .venv/bin/python -m unittest discover -s "$d" -p 'test_*.py'; done
-python scripts/check            # every guard + the health ratchet
-python .github/scripts/fork_sync_health.py --base origin/main   # the health ratchet as Fork CI gates a sync
+python scripts/check            # every guard + ty + the health ratchet, against the merge-base with main only
+python .github/scripts/fork_sync_health.py --base origin/main --check ty   # ty as Fork CI gates a sync
+python .github/scripts/fork_sync_health.py --base origin/main              # health as Fork CI gates a sync
 ```
 
 (Windows: `.venv/Scripts/python.exe`, with `PYTHONUTF8=1`.) A sync makes the health ratchet judge
 every upstream file it brings in, which can outlast `scripts/check`'s 900s per-check cap on a slow
-host, and fails on upstream's own code wherever upstream added or moved a file. Judge it as Fork CI
-does, with the last command above: a sync is measured against `origin/main` and against the release,
-and only findings new against both block (upstream's code is clean against the release, fork debt
-against `main`). A sync to an unreleased upstream `main` commit gets the plain ratchet. GitHub can
+host, and fails on upstream's own code wherever upstream added or moved a file. `ty` fails the same
+way: upstream carries type errors of its own, and all that arrived since the last sync are new
+against `main` (over a hundred each for v1.0.3 and v1.0.8). Judge both as Fork CI does, with the last two
+commands above: a sync is measured against `origin/main` and against the release, and only findings
+new against both block (upstream's code is clean against the release, fork debt against `main`).
+What remains is ours, so fix it in our code. That includes an old error whose message changed, such
+as a test double for a core method whose signature upstream extended. A sync to an unreleased
+upstream `main` commit gets the plain checks. GitHub can
 take ~20 minutes to attach a push to a large sync PR; if Fork CI hasn't started, run it from the
 Actions tab (`gh workflow run fork-ci.yml --ref <branch>`). Windows hosts also fail a few path/file-lock tests that pass on
 Linux (`file:///C:/...` media paths, todo-assessment `test_gateway_handoff`); compare against
@@ -110,8 +115,10 @@ Actions settings (the command above; settings aren't files, so they never confli
 `osv-scanner.yml`, which runs on GitHub's runners. `fork-ci.yml` runs the verification above on
 every PR into `main` and every push to `main`, on a GitHub-hosted runner. It skips upstream's
 own test suite on purpose: upstream already ran it, and our delta is what the contract tests
-cover. The code-health ratchet runs outside `scripts/check` there, because its 900s per-check cap
-is too short for a sync PR on a small runner.
+cover. `ty` and the code-health ratchet run outside `scripts/check` there, through
+`.github/scripts/fork_sync_health.py`: it judges a release sync against both sides (see above) and
+gives every other change the plain check. The ratchet also outlasts `scripts/check`'s 900s
+per-check cap on a sync PR.
 
 ### Conflict rules (learned the hard way)
 
@@ -152,6 +159,10 @@ Judge every upstream change against the host as it is, not as it might be:
   and the supervisor loops on exit 75 ("port in use").
 - Enabled plugins include catalog plugins the fork doesn't track (`hermes-dreaming`,
   `homeassistant`, `infisical`); no fork test covers them. `discord-todo-assessment` is disabled.
+- `plugins.auto_apply` must be `false`: our plugin updates are deliberate, not unattended. Upstream
+  turned it on by default in v1.0.8, where an unset key means on and the gateway applies catalog and
+  tracked-Git plugin updates at its first check, right after the restart. So set it before the
+  update that brings v1.0.8 in: `hermes plugins auto-update off` (v0.23.6 has the command too).
 - `updates.pre_update_backup` is off, and the shell-command approvals are decided by an auxiliary
   model, not a Discord button.
 

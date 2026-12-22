@@ -235,7 +235,7 @@ async def test_reset_boundary_preserves_following_origin_and_fences_old_reply(tm
         reset_source = await route("20", ["10"])
         key = build_session_key(reset_source, False)
         reset_task = asyncio.create_task(runner._handle_reset_command(MessageEvent(text="/new", source=reset_source, message_id="20")))
-        await asyncio.wait_for(paused.wait(), timeout=3)
+        await asyncio.wait_for(paused.wait(), timeout=30)  # cold lazy imports in the first /new take >3s since v1.0.3
         # Core reset is real and already committed; its delayed observer has not run.
         assert store.get_or_create_session(reset_source).session_id != old_sid
         follow_task = asyncio.create_task(route("30", ["20"]))

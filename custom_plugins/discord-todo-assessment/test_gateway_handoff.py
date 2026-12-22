@@ -93,7 +93,7 @@ class HandoffTests(unittest.IsolatedAsyncioTestCase):
                             "history_offset": len(history), "last_prompt_tokens": 0}
                 # Fixture model does not flush SQLite itself: agent_persisted=False above
                 # delegates durable user/assistant writes to the REAL gateway persistence path.
-                runner._run_agent_inner = model_boundary
+                runner._run_agent_inner = model_boundary  # ty: ignore[invalid-assignment]  # test double
                 runner._gateway_loop = asyncio.get_running_loop()
                 runner._running = True
                 manager = PluginManager(scope_key=str(coding_home))
